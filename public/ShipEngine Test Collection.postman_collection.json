@@ -1,0 +1,80 @@
+{
+	"info": {
+		"_postman_id": "88001a14-1f06-49b6-a2a0-e56f38b7a934",
+		"name": "ShipEngine Test Collection",
+		"description": "Test ShipEngine API: fetch carriers and get rates using Postman.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "30571853"
+	},
+	"item": [
+		{
+			"name": "Get Carriers",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "API-Key",
+						"value": "3DdOVSJt05Dd5QJmNvPqYvfmsHnWTee66DNGFp9E0yU",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "https://api.shipengine.com/v1/carriers",
+					"protocol": "https",
+					"host": [
+						"api",
+						"shipengine",
+						"com"
+					],
+					"path": [
+						"v1",
+						"carriers"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Rates Estimate",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "API-Key",
+						"value": "{{shipengine_api_key}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"rate_options\": {\n    \"carrier_ids\": [\n      \"se-12345\",\n      \"se-67890\"\n    ]\n  },\n  \"shipment\": {\n    \"validate_address\": \"no_validation\",\n    \"ship_to\": {\n      \"name\": \"John Doe\",\n      \"phone\": \"512-555-5555\",\n      \"address_line1\": \"525 S Winchester Blvd\",\n      \"city_locality\": \"San Jose\",\n      \"state_province\": \"CA\",\n      \"postal_code\": \"95128\",\n      \"country_code\": \"US\",\n      \"address_residential_indicator\": \"no\"\n    },\n    \"ship_from\": {\n      \"name\": \"Quality Movers\",\n      \"phone\": \"813-555-5555\",\n      \"company_name\": \"Quality Movers & Packers\",\n      \"address_line1\": \"5010 N Cortez Ave\",\n      \"city_locality\": \"Tampa\",\n      \"state_province\": \"FL\",\n      \"postal_code\": \"33614\",\n      \"country_code\": \"US\",\n      \"address_residential_indicator\": \"no\"\n    },\n    \"packages\": [\n      {\n        \"weight\": {\n          \"value\": 2,\n          \"unit\": \"pound\"\n        },\n        \"dimensions\": {\n          \"unit\": \"inch\",\n          \"length\": 10,\n          \"width\": 6,\n          \"height\": 4\n        }\n      }\n    ]\n  }\n}"
+				},
+				"url": {
+					"raw": "https://api.shipengine.com/v1/rates/estimate",
+					"protocol": "https",
+					"host": [
+						"api",
+						"shipengine",
+						"com"
+					],
+					"path": [
+						"v1",
+						"rates",
+						"estimate"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
