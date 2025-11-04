@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,9 +15,30 @@ class ShipmentRateSelectionTest extends TestCase
     public function test_customer_can_select_rate_for_draft_shipment(): void
     {
         $user = User::factory()->create(['is_approved' => true]);
+
+        Customer::factory()->create([
+            'user_id' => $user->id,
+            'margin_percent' => 25,
+        ]);
+
         $shipment = Shipment::factory()->create([
             'user_id' => $user->id,
             'status' => Shipment::STATUS_DRAFT,
+            'raw_rates' => [
+                'rate_response' => [
+                    'rates' => [
+                        [
+                            'rate_id' => 'rate_123',
+                            'carrier_id' => 'car_123',
+                            'service_code' => 'usps_priority_mail',
+                            'shipping_amount' => [
+                                'amount' => 10.00,
+                                'currency' => 'USD',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]);
 
         $payload = [
@@ -28,10 +50,14 @@ class ShipmentRateSelectionTest extends TestCase
             'eta' => now()->addDays(3)->toIso8601String(),
             'currency' => 'USD',
             'base_price' => 10.00,
-            'display_price' => 12.50,
-            'margin_percent' => 25,
+            'display_price' => 9.99,
+            'margin_percent' => 0,
             'raw_rate' => [
-                'dummy' => 'data',
+                'rate_id' => 'rate_123',
+                'carrier_id' => 'car_123',
+                'service_code' => 'usps_priority_mail',
+                'base_price' => 8.00,
+                'display_price' => 8.00,
             ],
         ];
 

@@ -48,6 +48,7 @@ class CustomerShipmentIndexController extends Controller
                 'created_at' => $shipment->created_at?->toIso8601String(),
                 'created_display' => $shipment->created_at?->timezone($shipment->user?->timezone ?? config('app.timezone', 'UTC'))->format('l, n/j/y g:i A T'),
                 'tracking_number' => $shipment->tracking_number,
+                'label_download_url' => $shipment->label_download_url,
                 'needs_input' => in_array($shipment->status, [Shipment::STATUS_DRAFT, Shipment::STATUS_PENDING_PAYMENT, Shipment::STATUS_FAILED], true),
             ];
         });

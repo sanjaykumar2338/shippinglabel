@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreShipFromAddressRequest;
+use App\Http\Requests\UpdateShipFromAddressRequest;
 use App\Models\ShipFromAddress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class ShipFromAddressController extends Controller
     public function store(StoreShipFromAddressRequest $request): JsonResponse
     {
         $user = $request->user();
+
         $attributes = $request->validated();
         $makeDefault = (bool) ($attributes['make_default'] ?? false);
 
@@ -53,6 +55,32 @@ class ShipFromAddressController extends Controller
         return response()->json([
             'data' => $this->presentAddress($address->fresh()),
         ], 201);
+    }
+
+    public function update(UpdateShipFromAddressRequest $request, ShipFromAddress $address): JsonResponse
+    {
+        $user = $request->user();
+
+        $attributes = $request->validated();
+        $makeDefault = (bool) ($attributes['make_default'] ?? false);
+
+        unset($attributes['make_default']);
+
+        DB::transaction(function () use ($user, $address, $attributes, $makeDefault) {
+            if ($makeDefault) {
+                $user->shipFromAddresses()
+                    ->where('id', '!=', $address->id)
+                    ->update(['is_default' => false]);
+                $attributes['is_default'] = true;
+            }
+
+            $address->fill($attributes);
+            $address->save();
+        });
+
+        return response()->json([
+            'data' => $this->presentAddress($address->fresh()),
+        ]);
     }
 
     private function presentAddress(ShipFromAddress $address): array

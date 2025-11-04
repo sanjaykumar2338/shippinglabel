@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RateQuoteRequest;
-use App\Models\Setting;
 use App\Models\ShipFromAddress;
 use App\Models\Shipment;
 use App\Models\User;
@@ -33,24 +32,34 @@ class RateQuoteController extends Controller
             ], 500);
         }
 
-        $addressValidationPayload = $this->buildAddressValidationPayload($validated['to_address']);
+        $addressData = [];
+        $addressStatus = 'skipped';
+        $addressValidationMessages = [];
 
-        try {
-            $addressResponse = $client->validateAddress($addressValidationPayload)->throw();
-        } catch (RequestException $exception) {
-            return $this->errorResponse($exception);
-        }
+        if ($this->shouldValidateAddress($validated['to_address'])) {
+            $addressValidationPayload = $this->buildAddressValidationPayload($validated['to_address']);
 
-        $addressData = $addressResponse->json()[0] ?? [];
-        $addressStatus = $addressData['status'] ?? 'error';
+            try {
+                $addressResponse = $client->validateAddress($addressValidationPayload)->throw();
+            } catch (RequestException $exception) {
+                return $this->errorResponse($exception);
+            }
 
-        if ($addressStatus === 'error') {
-            $messages = Arr::pluck($addressData['messages'] ?? [], 'message');
+            $addressData = $addressResponse->json()[0] ?? [];
+            $addressStatus = $addressData['status'] ?? 'error';
 
-            return response()->json([
-                'status' => 'error',
-                'messages' => $messages ?: ['Address validation failed.'],
-            ], 422);
+            if ($addressStatus === 'error') {
+                $addressValidationMessages = Arr::pluck($addressData['messages'] ?? [], 'message');
+
+                Log::warning('Ship to address validation failed; proceeding with provided values.', [
+                    'user_id' => $user->id,
+                    'ship_to' => $validated['to_address'],
+                    'validation_messages' => $addressValidationMessages,
+                ]);
+
+                $addressData = [];
+                $addressStatus = 'failed';
+            }
         }
 
         $shipTo = $this->buildShipToAddress($validated['to_address'], $addressData);
@@ -105,15 +114,12 @@ class RateQuoteController extends Controller
                     'currency' => 'USD',
                     'results' => [],
                     'messages' => ['No rates available for these inputs.'],
+                    'validation_status' => $addressStatus,
+                    'validation_messages' => $addressValidationMessages,
                 ]);
             }
 
-            $marginPercent = optional($user->customer)->margin_percent;
-            if (is_null($marginPercent)) {
-                $marginPercent = (float) Setting::get('default_margin_percent', 0);
-            } else {
-                $marginPercent = (float) $marginPercent;
-            }
+            $marginPercent = (float) (optional($user->customer)->margin_percent ?? 0);
 
             $results = collect($rates)->map(
                 fn (array $rate) => $this->transformRate($rate, $marginPercent)
@@ -135,6 +141,7 @@ class RateQuoteController extends Controller
                 'currency' => $currency,
                 'results' => $results,
                 'validation_status' => $addressStatus,
+                'validation_messages' => $addressValidationMessages,
                 'shipment_id' => $shipment->id,
             ]);
 
@@ -157,31 +164,53 @@ class RateQuoteController extends Controller
 
     private function buildAddressValidationPayload(array $address): array
     {
+        $countryCode = $address['country_code'] ?? null;
+
         return array_filter([
             'name' => $address['name'] ?? null,
-            'address_line1' => $address['address1'],
+            'company_name' => $address['company'] ?? null,
+            'address_line1' => $address['address1'] ?? null,
             'address_line2' => $address['address2'] ?? null,
-            'city_locality' => $address['city'],
-            'state_province' => $address['state'],
-            'postal_code' => $address['postal_code'],
-            'country_code' => strtoupper($address['country_code']),
+            'city_locality' => $address['city'] ?? null,
+            'state_province' => $address['state'] ?? null,
+            'postal_code' => $address['postal_code'] ?? null,
+            'phone' => $address['phone'] ?? null,
+            'country_code' => $countryCode ? strtoupper($countryCode) : null,
         ], fn ($value) => ! is_null($value) && $value !== '');
     }
 
     private function buildShipToAddress(array $address, array $validation): array
     {
         $normalized = $validation['normalized_address'] ?? $validation['matched_address'] ?? null;
+        $countryCode = $normalized['country_code'] ?? ($address['country_code'] ?? null);
 
         return array_filter([
             'name' => $address['name'] ?? null,
-            'address_line1' => $normalized['address_line1'] ?? $address['address1'],
+            'company_name' => $normalized['company_name'] ?? ($address['company'] ?? null),
+            'address_line1' => $normalized['address_line1'] ?? ($address['address1'] ?? null),
             'address_line2' => $normalized['address_line2'] ?? ($address['address2'] ?? null),
-            'city_locality' => $normalized['city_locality'] ?? $address['city'],
-            'state_province' => $normalized['state_province'] ?? $address['state'],
-            'postal_code' => $normalized['postal_code'] ?? $address['postal_code'],
-            'country_code' => strtoupper($normalized['country_code'] ?? $address['country_code']),
+            'city_locality' => $normalized['city_locality'] ?? ($address['city'] ?? null),
+            'state_province' => $normalized['state_province'] ?? ($address['state'] ?? null),
+            'postal_code' => $normalized['postal_code'] ?? ($address['postal_code'] ?? null),
+            'phone' => $normalized['phone'] ?? ($address['phone'] ?? null),
+            'email' => $address['email'] ?? null,
+            'country_code' => $countryCode ? strtoupper($countryCode) : null,
             'address_residential_indicator' => $normalized['address_residential_indicator'] ?? 'unknown',
         ], fn ($value) => ! is_null($value) && $value !== '');
+    }
+
+    private function shouldValidateAddress(array $address): bool
+    {
+        $requiredFields = ['address1', 'city', 'state', 'postal_code', 'country_code'];
+
+        foreach ($requiredFields as $field) {
+            $value = $address[$field] ?? null;
+            if (is_null($value) || trim((string) $value) === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function buildRateEstimatePayload(array $shipTo, array $shipFrom, array $validated): array
@@ -387,14 +416,21 @@ class RateQuoteController extends Controller
         $package = $validated['package'];
         $weightOunces = round((($package['weight_lb'] ?? 0) * 16) + ($package['weight_oz'] ?? 0), 2);
 
+        $toAddress1 = $shipTo['address_line1'] ?? ($validated['to_address']['address1'] ?? '');
+        $toAddress2 = $shipTo['address_line2'] ?? ($validated['to_address']['address2'] ?? null);
+        $toCity = $shipTo['city_locality'] ?? ($validated['to_address']['city'] ?? '');
+        $toState = $shipTo['state_province'] ?? ($validated['to_address']['state'] ?? '');
+        $toPostalCode = $shipTo['postal_code'] ?? ($validated['to_address']['postal_code'] ?? '');
+        $toCountry = $shipTo['country_code'] ?? ($validated['to_address']['country_code'] ?? '');
+
         $shipmentData = [
             'to_name' => $shipTo['name'] ?? null,
-            'to_address1' => $shipTo['address_line1'] ?? $validated['to_address']['address1'],
-            'to_address2' => $shipTo['address_line2'] ?? ($validated['to_address']['address2'] ?? null),
-            'to_city' => $shipTo['city_locality'] ?? $validated['to_address']['city'],
-            'to_state' => $shipTo['state_province'] ?? $validated['to_address']['state'],
-            'to_postal_code' => $shipTo['postal_code'] ?? $validated['to_address']['postal_code'],
-            'to_country_code' => $shipTo['country_code'] ?? $validated['to_address']['country_code'],
+            'to_address1' => $toAddress1 !== null ? trim((string) $toAddress1) : '',
+            'to_address2' => $toAddress2 !== null ? trim((string) $toAddress2) : null,
+            'to_city' => $toCity !== null ? trim((string) $toCity) : '',
+            'to_state' => $toState !== null ? trim((string) $toState) : '',
+            'to_postal_code' => $toPostalCode !== null ? trim((string) $toPostalCode) : '',
+            'to_country_code' => strtoupper($toCountry ?: ''),
             'weight_oz' => $weightOunces,
             'length_in' => array_key_exists('length_in', $package) ? (float) $package['length_in'] : null,
             'width_in' => array_key_exists('width_in', $package) ? (float) $package['width_in'] : null,

@@ -52,7 +52,21 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-7">
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-primary">
+                <div class="inner">
+                    <h3>${{ number_format($metrics['total_profit'], 2) }}</h3>
+                    <p>Total Profit</p>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
             <div class="card card-outline card-primary">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h3 class="card-title">Recent Shipments &amp; Labels</h3>
@@ -67,6 +81,7 @@
                             <th>Status</th>
                             <th>Carrier / Service</th>
                             <th class="text-right">Price</th>
+                            <th class="text-right">Profit</th>
                             <th>Tracking</th>
                         </tr>
                         </thead>
@@ -113,6 +128,19 @@
                                         —
                                     @endif
                                 </td>
+                                <td class="text-right">
+                                    @php
+                                        $profit = null;
+                                        if (! is_null($shipment->selected_rate_amount) && ! is_null($shipment->selected_rate_base_amount)) {
+                                            $profit = $shipment->selected_rate_amount - $shipment->selected_rate_base_amount;
+                                        }
+                                    @endphp
+                                    @if (! is_null($profit))
+                                        {{ number_format($profit, 2) }} {{ $shipment->selected_rate_currency ?? 'USD' }}
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                                 <td class="text-nowrap">
                                     @if ($shipment->tracking_number)
                                         <span class="badge badge-light">{{ $shipment->tracking_number }}</span><br>
@@ -124,75 +152,12 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted p-4">No shipments yet.</td>
+                                <td colspan="7" class="text-center text-muted p-4">No shipments yet.</td>
                             </tr>
                         @endforelse
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>
-
-        <div class="col-lg-5">
-            <div class="card card-outline card-success">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h3 class="card-title">Customer Margin Controls</h3>
-                    <span class="text-sm text-muted">Adjust profit margin (%)</span>
-                </div>
-                <div class="card-body table-responsive p-0">
-                    <table class="table table-striped mb-0">
-                        <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th class="text-center">Approved</th>
-                            <th class="text-right">Margin %</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @forelse ($users as $user)
-                            <tr>
-                                <td>{{ $user->name }}</td>
-                                <td><small>{{ $user->email }}</small></td>
-                                <td class="text-center">
-                                    <form action="{{ route('admin.users.update', $user) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="margin_percent" value="{{ optional($user->customer)->margin_percent ?? 0 }}">
-                                        <input type="hidden" name="is_approved" value="0">
-                                        <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input" id="approved-{{ $user->id }}" name="is_approved" value="1" {{ $user->is_approved ? 'checked' : '' }} onchange="this.form.submit()">
-                                            <label class="custom-control-label" for="approved-{{ $user->id }}"></label>
-                                        </div>
-                                    </form>
-                                </td>
-                                <td class="text-right">
-                                    <form action="{{ route('admin.users.update', $user) }}" method="POST" class="form-inline justify-content-end">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="is_approved" value="{{ $user->is_approved ? 1 : 0 }}">
-                                        <div class="input-group input-group-sm" style="width: 110px;">
-                                            <input type="number" step="0.01" min="0" max="100" name="margin_percent" value="{{ old('margin_percent', optional($user->customer)->margin_percent ?? 0) }}" class="form-control">
-                                            <div class="input-group-append">
-                                                <button class="btn btn-success" type="submit"><i class="fas fa-save"></i></button>
-                                            </div>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="text-center text-muted p-4">No customers found.</td>
-                            </tr>
-                        @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="alert alert-info">
-                <i class="fas fa-info-circle mr-2"></i>
-                Margin adjustments apply to future rate quotes for each customer.
             </div>
         </div>
     </div>

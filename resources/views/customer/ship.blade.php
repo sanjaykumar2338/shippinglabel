@@ -36,20 +36,17 @@
 
             <div class="grid md:grid-cols-3 grid-cols-2 items-center gap-0 md:gap-[24px] mb-[24px]">
                 <div class="md:mr-0 mr-[12px]">
-                    <button class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#00a9ff] hover:bg-[#0098E6] border-[2px] border-[#0098e6] h-[50px] rounded-[5px]">
+                    <button id="end-of-day-button" type="button" class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#00a9ff] hover:bg-[#0098E6] border-[2px] border-[#0098e6] h-[50px] rounded-[5px]">
                         End of Day
                     </button>
                 </div>
                 <div class="md:ml-0 ml-[12px]">
-                    <button class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#00a9ff] hover:bg-[#0098E6] border-[2px] border-[#0098e6] h-[50px] rounded-[5px]">
+                    <button id="schedule-pickup-button" type="button" class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#00a9ff] hover:bg-[#0098E6] border-[2px] border-[#0098e6] h-[50px] rounded-[5px]">
                         Schedule Pickup
                     </button>
                 </div>
                 <div class="col-span-2 md:col-span-1 md:mt-0 mt-[24px]">
-                    <button
-                        disabled
-                        class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#2ca200] border-[2px] border-[#289200] h-[50px] rounded-[5px] opacity-[0.6] cursor-not-allowed"
-                    >
+                    <button id="print-selected-button" type="button" class="w-full text-[17px] font-[400] text-[#fff] p-[2px_9px_0px] bg-[#2ca200] hover:bg-[#239000] border-[2px] border-[#289200] h-[50px] rounded-[5px]">
                         Print Selected Labels
                     </button>
                 </div>
@@ -292,8 +289,7 @@
             </div>
         </div>
 
-        <img src="{{ asset('frontend/assets/icons/logo2.svg') }}" alt="Pirate Ship" class="w-[200px] mx-auto mt-[48px]">
-
+      
         <div class="w-full text-[.7em] md:hidden flex flex-col justify-center text-center text-[#00a9ff] mt-[10em]">
             <p class="text-[#000]">&copy; 2014-2025 - All Rights Reserved</p>
             <div class="w-full flex items-center justify-center">

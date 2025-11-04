@@ -74,17 +74,6 @@
                                     ></div>
                                     <span class="text-xl font-bold">Ship</span>
                                 </a>
-
-                                <div class="absolute top-0 right-0 z-[48] h-[75px]" id="SideBarShipBtnItems">
-                                    <a
-                                        href="{{ route('customer.ship') }}"
-                                        id="SideBarShipSingleBtn"
-                                        class="w-[100px] h-full bg-[#f5f5f5] hover:bg-white flex flex-col justify-center items-center transition"
-                                    >
-                                        <img src="{{ asset('frontend/assets/images/singlePage.png') }}" alt="single shipment" class="w-[45px] h-[45px] object-contain">
-                                        <p class="text-[14px] font-[500]">Single</p>
-                                    </a>
-                                </div>
                             </div>
 
                             <form method="POST" action="{{ route('logout') }}">

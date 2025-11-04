@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Customer;
 use App\Models\ShipFromAddress;
 use App\Models\User;
-use App\Models\Setting;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -50,6 +49,5 @@ class DatabaseSeeder extends Seeder
             'is_residential' => false,
         ]);
 
-        Setting::set('default_margin_percent', 0);
     }
 }

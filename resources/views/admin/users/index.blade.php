@@ -62,7 +62,7 @@
                             </td>
                             <td class="text-right">
                                 @if ($user->role === \App\Models\User::ROLE_CUSTOMER)
-                                    {{ number_format(optional($user->customer)->margin_percent ?? (float) $defaultMargin, 2) }}
+                                    {{ number_format(optional($user->customer)->margin_percent ?? 0, 2) }}
                                 @else
                                     —
                                 @endif
@@ -84,7 +84,7 @@
                                                     type="number"
                                                     class="form-control form-control-sm text-right"
                                                     name="margin_percent"
-                                                    value="{{ old('margin_percent', optional($user->customer)->margin_percent ?? $defaultMargin) }}"
+                                                    value="{{ old('margin_percent', optional($user->customer)->margin_percent ?? 0) }}"
                                                     min="0"
                                                     max="100"
                                                     step="0.01"

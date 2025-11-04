@@ -34,11 +34,14 @@ class RateQuoteRequest extends FormRequest
             'selected.service_code' => ['required', 'string', 'max:255'],
             'selected.package_code' => ['nullable', 'string', 'max:255'],
             'to_address.name' => ['nullable', 'string', 'max:120'],
-            'to_address.address1' => ['required', 'string', 'max:255'],
+            'to_address.address1' => ['nullable', 'string', 'max:255'],
             'to_address.address2' => ['nullable', 'string', 'max:255'],
-            'to_address.city' => ['required', 'string', 'max:120'],
-            'to_address.state' => ['required', 'string', 'max:50'],
-            'to_address.postal_code' => ['required', 'string', 'max:20'],
+            'to_address.city' => ['nullable', 'string', 'max:120'],
+            'to_address.state' => ['nullable', 'string', 'max:50'],
+            'to_address.postal_code' => ['nullable', 'string', 'max:20'],
+            'to_address.company' => ['nullable', 'string', 'max:255'],
+            'to_address.phone' => ['nullable', 'string', 'max:30'],
+            'to_address.email' => ['nullable', 'email', 'max:255'],
             'to_address.country_code' => ['required', 'string', 'size:2'],
             'package.type' => ['required', 'in:preset,custom'],
             'package.weight_lb' => ['nullable', 'numeric', 'min:0'],
@@ -71,6 +74,31 @@ class RateQuoteRequest extends FormRequest
                     'package.weight_lb',
                     'Enter a package weight greater than zero.'
                 );
+            }
+
+            $country = strtoupper((string) ($this->input('to_address.country_code') ?? ''));
+            $postalCode = (string) ($this->input('to_address.postal_code') ?? '');
+
+            if (in_array($country, ['US', 'CA'], true)) {
+                if ($postalCode === '') {
+                    $validator->errors()->add(
+                        'to_address.postal_code',
+                        'Enter a postal code for United States or Canada.'
+                    );
+                } elseif ($country === 'US' && ! preg_match('/^\d{5}(-\d{4})?$/', $postalCode)) {
+                    $validator->errors()->add(
+                        'to_address.postal_code',
+                        'Enter a valid US ZIP code.'
+                    );
+                } elseif ($country === 'CA') {
+                    $normalizedPostal = strtoupper(str_replace(' ', '', $postalCode));
+                    if (! preg_match('/^[A-Z]\d[A-Z]\d[A-Z]\d$/', $normalizedPostal)) {
+                        $validator->errors()->add(
+                            'to_address.postal_code',
+                            'Enter a valid Canadian postal code.'
+                        );
+                    }
+                }
             }
         });
     }

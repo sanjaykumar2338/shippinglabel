@@ -18,12 +18,7 @@ class ShipmentController extends Controller
             ->latest()
             ->paginate(20);
 
-        $customers = User::query()
-            ->where('role', User::ROLE_CUSTOMER)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email']);
-
-        return view('admin.shipments.index', compact('shipments', 'customers'));
+        return view('admin.shipments.index', compact('shipments'));
     }
 
     public function store(Request $request): RedirectResponse

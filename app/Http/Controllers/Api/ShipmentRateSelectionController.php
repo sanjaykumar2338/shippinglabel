@@ -44,10 +44,10 @@ class ShipmentRateSelectionController extends Controller
 
         $rawRate = Arr::wrap($validated['raw_rate']);
         $rateId = $validated['rate_id'] ?: null;
+        $carrierId = Arr::get($rawRate, 'carrier_id');
+        $matchedRate = null;
 
         if (! $rateId) {
-            $carrierId = Arr::get($rawRate, 'carrier_id');
-
             if (! $carrierId) {
                 return response()->json([
                     'status' => 'error',
@@ -73,7 +73,7 @@ class ShipmentRateSelectionController extends Controller
 
             $responseBody = $ratesResponse->json();
             $rateCandidates = Arr::get($responseBody, 'rate_response.rates', []);
-            $rateId = $this->matchRateIdFromResponse($rateCandidates, $validated['service_code'], $carrierId);
+            [$rateId, $matchedRate] = $this->selectRateCandidate($rateCandidates, $validated['service_code'], $carrierId);
 
             if (! $rateId) {
                 Log::warning('Unable to match rate_id from ShipEngine createRates response', [
@@ -95,6 +95,36 @@ class ShipmentRateSelectionController extends Controller
             $rawRate['carrier_id'] = $carrierId;
         }
 
+        if (! $matchedRate && $rateId) {
+            $storedRates = $this->extractRatesFromPayload($shipment->raw_rates ?? []);
+            $matchedRate = $this->findMatchingRate($storedRates, $rateId, $validated['service_code'], $carrierId);
+        }
+
+        if (! $matchedRate) {
+            $matchedRate = $this->findMatchingRate(
+                $rawRate ? [$rawRate] : [],
+                $rateId,
+                $validated['service_code'],
+                $carrierId
+            );
+        }
+
+        if (! $carrierId && $matchedRate) {
+            $carrierId = Arr::get($matchedRate, 'carrier_id');
+            if ($carrierId) {
+                $rawRate['carrier_id'] = $carrierId;
+            }
+        }
+
+        $baseAmount = $this->determineBaseAmount($matchedRate, (float) $validated['base_price']);
+        $marginPercent = (float) (optional($user->customer)->margin_percent ?? 0);
+        $displayAmount = round($baseAmount * (1 + ($marginPercent / 100)), 2);
+        $currency = strtoupper((string) ($matchedRate['shipping_amount']['currency'] ?? $validated['currency']));
+
+        if ($matchedRate && isset($matchedRate['shipping_amount'])) {
+            $rawRate['shipping_amount'] = $matchedRate['shipping_amount'];
+        }
+
         $shipment->fill([
             'selected_rate_id' => $rateId,
             'selected_rate_carrier' => $validated['carrier_name'],
@@ -102,10 +132,10 @@ class ShipmentRateSelectionController extends Controller
             'selected_rate_service' => $validated['service_name'] ?? $validated['service_code'],
             'selected_rate_delivery_days' => $validated['delivery_days'] ?? null,
             'selected_rate_eta' => $validated['eta'] ?? null,
-            'selected_rate_base_amount' => $validated['base_price'],
-            'selected_rate_amount' => $validated['display_price'],
-            'selected_rate_currency' => strtoupper($validated['currency']),
-            'selected_rate_margin_percent' => $validated['margin_percent'] ?? null,
+            'selected_rate_base_amount' => $baseAmount,
+            'selected_rate_amount' => $displayAmount,
+            'selected_rate_currency' => $currency,
+            'selected_rate_margin_percent' => $marginPercent,
             'selected_rate_raw' => Arr::wrap($rawRate),
             'status' => Shipment::STATUS_PENDING_PAYMENT,
         ]);
@@ -115,6 +145,7 @@ class ShipmentRateSelectionController extends Controller
         return response()->json([
             'shipment_id' => $shipment->id,
             'status' => $shipment->status,
+            'selected_rate_id' => $shipment->selected_rate_id,
         ]);
     }
 
@@ -122,13 +153,27 @@ class ShipmentRateSelectionController extends Controller
     {
         $weightPounds = max(0.01, round(($shipment->weight_oz ?? 0) / 16, 4));
 
+        $dimensions = $this->buildDimensionsPayload($shipment);
+        if (! $dimensions) {
+            $dimensions = $this->extractDimensionsFromRate($rawRate);
+        }
+
+        $packageCode = $shipment->package_code
+            ?: Arr::get($rawRate, 'package_details.package_code')
+            ?: Arr::get($rawRate, 'package_code')
+            ?: Arr::get($rawRate, 'packages.0.package_code');
+
+        if ($packageCode && str_contains(strtolower($packageCode), 'onerate')) {
+            $packageCode = null;
+        }
+
         $package = array_filter([
             'weight' => [
                 'value' => $weightPounds,
                 'unit' => 'pound',
             ],
-            'package_code' => $shipment->package_code ?: null,
-            'dimensions' => $this->buildDimensionsPayload($shipment),
+            'package_code' => $packageCode ?: null,
+            'dimensions' => $dimensions,
             'insured_value' => $this->buildInsuredValuePayload($shipment, $validated['currency']),
         ], fn ($value) => ! is_null($value) && $value !== []);
 
@@ -162,6 +207,58 @@ class ShipmentRateSelectionController extends Controller
         }
 
         return $payload;
+    }
+
+    private function extractDimensionsFromRate(array $rawRate): ?array
+    {
+        $dimensionCandidates = [
+            Arr::get($rawRate, 'package_details.dimensions'),
+            Arr::get($rawRate, 'package_details.package_dimensions'),
+            Arr::get($rawRate, 'packages.0.dimensions'),
+            Arr::get($rawRate, 'packages.0.package_dimensions'),
+            Arr::get($rawRate, 'dimensions'),
+        ];
+
+        foreach ($dimensionCandidates as $dimensions) {
+            if (! is_array($dimensions) || empty($dimensions)) {
+                continue;
+            }
+
+            $length = $this->parseDimensionValue($dimensions, ['length', 'length_in', 'inner_length']);
+            $width = $this->parseDimensionValue($dimensions, ['width', 'width_in', 'inner_width']);
+            $height = $this->parseDimensionValue($dimensions, ['height', 'height_in', 'inner_height']);
+            $unit = strtoupper((string) ($dimensions['unit'] ?? $dimensions['unitOfMeasure'] ?? 'inch'));
+
+            if ($length && $width && $height) {
+                return [
+                    'unit' => $unit,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private function parseDimensionValue(array $dimensions, array $keys): ?float
+    {
+        foreach ($keys as $key) {
+            if (! array_key_exists($key, $dimensions)) {
+                continue;
+            }
+
+            $value = $dimensions[$key];
+            if (is_numeric($value)) {
+                $float = (float) $value;
+                if ($float > 0) {
+                    return $float;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function buildShipToPayload(Shipment $shipment): array
@@ -226,24 +323,103 @@ class ShipmentRateSelectionController extends Controller
         ];
     }
 
-    private function matchRateIdFromResponse(array $rates, string $serviceCode, string $carrierId): ?string
+    private function selectRateCandidate(array $rates, string $serviceCode, ?string $carrierId): array
     {
-        foreach ($rates as $rate) {
-            if (! is_array($rate)) {
-                continue;
-            }
+        $filteredRates = array_values(array_filter($rates, fn ($rate) => is_array($rate) && ! empty($rate)));
+        $first = $filteredRates[0] ?? null;
 
-            $matchesService = ($rate['service_code'] ?? null) === $serviceCode;
-            $matchesCarrier = ($rate['carrier_id'] ?? null) === $carrierId;
+        foreach ($filteredRates as $rate) {
+            $candidateService = Arr::get($rate, 'service_code') ?? Arr::get($rate, 'serviceCode');
+            $candidateCarrier = Arr::get($rate, 'carrier_id') ?? Arr::get($rate, 'carrierId');
+            $candidateRateId = Arr::get($rate, 'rate_id') ?? Arr::get($rate, 'rateId');
 
-            if ($matchesService && $matchesCarrier && ! empty($rate['rate_id'])) {
-                return (string) $rate['rate_id'];
+            $matchesService = $candidateService === $serviceCode;
+            $matchesCarrier = $carrierId ? ($candidateCarrier === $carrierId) : true;
+
+            if ($matchesService && $matchesCarrier && ! empty($candidateRateId)) {
+                return [(string) $candidateRateId, $rate];
             }
         }
 
-        $firstRate = $rates[0]['rate_id'] ?? null;
+        if ($first) {
+            $fallbackRateId = Arr::get($first, 'rate_id') ?? Arr::get($first, 'rateId');
 
-        return $firstRate ? (string) $firstRate : null;
+            return [$fallbackRateId ? (string) $fallbackRateId : null, $first];
+        }
+
+        return [null, null];
+    }
+
+    private function extractRatesFromPayload(array $payload): array
+    {
+        if (! is_array($payload) || empty($payload)) {
+            return [];
+        }
+
+        if (isset($payload['rate_response']['rates']) && is_array($payload['rate_response']['rates'])) {
+            return array_values(array_filter($payload['rate_response']['rates'], fn ($rate) => is_array($rate)));
+        }
+
+        if (isset($payload['rates']) && is_array($payload['rates'])) {
+            return array_values(array_filter($payload['rates'], fn ($rate) => is_array($rate)));
+        }
+
+        if (isset($payload['response']) && is_array($payload['response'])) {
+            return array_values(array_filter($payload['response'], fn ($rate) => is_array($rate)));
+        }
+
+        if (array_is_list($payload)) {
+            return array_values(array_filter($payload, fn ($rate) => is_array($rate)));
+        }
+
+        return [];
+    }
+
+    private function findMatchingRate(array $rates, ?string $rateId, string $serviceCode, ?string $carrierId): ?array
+    {
+        foreach ($rates as $rate) {
+            $candidateRateId = Arr::get($rate, 'rate_id') ?? Arr::get($rate, 'rateId');
+
+            if ($rateId && $candidateRateId && (string) $candidateRateId === (string) $rateId) {
+                return $rate;
+            }
+        }
+
+        foreach ($rates as $rate) {
+            $candidateService = Arr::get($rate, 'service_code') ?? Arr::get($rate, 'serviceCode');
+
+            if ($candidateService !== $serviceCode) {
+                continue;
+            }
+
+            $candidateCarrier = Arr::get($rate, 'carrier_id') ?? Arr::get($rate, 'carrierId');
+
+            if ($carrierId && $candidateCarrier && (string) $candidateCarrier !== (string) $carrierId) {
+                continue;
+            }
+
+            return $rate;
+        }
+
+        return $rates[0] ?? null;
+    }
+
+    private function determineBaseAmount(?array $rate, float $fallback): float
+    {
+        if (! $rate) {
+            return round($fallback, 2);
+        }
+
+        $amount = Arr::get($rate, 'shipping_amount.amount')
+            ?? Arr::get($rate, 'shippingAmount.amount')
+            ?? Arr::get($rate, 'shipping_amount')
+            ?? Arr::get($rate, 'amount');
+
+        if (is_numeric($amount)) {
+            return round((float) $amount, 2);
+        }
+
+        return round($fallback, 2);
     }
 
     private function shipEngineErrorResponse(RequestException $exception): JsonResponse

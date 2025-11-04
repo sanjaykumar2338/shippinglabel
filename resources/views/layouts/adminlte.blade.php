@@ -28,9 +28,6 @@
             <li class="nav-item d-none d-sm-inline-block">
                 <a href="{{ route('admin.carriers.index') }}" class="nav-link">Carriers</a>
             </li>
-            <li class="nav-item d-none d-sm-inline-block">
-                <a href="{{ route('admin.settings.edit') }}" class="nav-link">Settings</a>
-            </li>
         </ul>
 
         <ul class="navbar-nav ml-auto">
@@ -78,12 +75,6 @@
                         <a href="{{ route('admin.carriers.index') }}" class="nav-link {{ request()->routeIs('admin.carriers.*') ? 'active' : '' }}">
                             <i class="nav-icon fas fa-shipping-fast"></i>
                             <p>Carriers</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('admin.settings.edit') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-cog"></i>
-                            <p>Settings</p>
                         </a>
                     </li>
                 </ul>

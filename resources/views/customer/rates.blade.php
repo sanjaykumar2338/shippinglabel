@@ -4,14 +4,172 @@
 
 @section('content')
     <div class="flex-1 sm:p-[47px] p-[30px] mb-[4em]">
-        <h1 class="text-[30px] font-[700] text-[#000] leading-[1.1] mb-[48px]">Quick Rate Quote</h1>
+        <div class="css-sktjnm eaflell2" style="display: flex;flex-grow: 0;flex-shrink: 0;align-items: normal;justify-content: flex-start;flex-flow: wrap;">
+            <div class="css-1imb4wm eaflell3" style="box-sizing: border-box;min-height: 1px;position: relative;width: 100%;flex: 0 0 100%;max-width: 100%;margin-left: 0%;right: auto;left: auto;">
+                 <h1 class="text-4xl font-extrabold text-gray-900 mb-8">
+                Create a Shipping Label
+            </h1>
+            </div>
+        </div>
 
         <form id="rateQuoteForm" class="space-y-10">
+            <div class="mb-[1.389em]">
+                <div class="py-[6px]">
+                    <h2 class="text-[1em] font-[600] text-[#333]">Ship To</h2>
+                </div>
+                <div class="space-y-5 rounded-[5px] bg-gradient-to-b from-[#fff] to-[#f7f7f7] shadow-sm mx-[-12px] px-[12px]">
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="email"
+                                name="to_email"
+                                id="to_email"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Email (optional)</label>
+                        </div>
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_phone"
+                                id="to_phone"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Phone (optional)</label>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_name"
+                                id="to_name"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Name</label>
+                        </div>
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_company"
+                                id="to_company"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Company (optional)</label>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_address1"
+                                id="to_address1"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Address</label>
+                        </div>
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_address2"
+                                id="to_address2"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Apt / Unit / Suite (optional)</label>
+                        </div>
+                    </div>
+                    <div class="grid gap-4 lg:grid-cols-4">
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_city"
+                                id="to_city"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">City</label>
+                        </div>
+                        <div class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_state"
+                                id="to_state"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">State / Province</label>
+                        </div>
+                        <div id="toPostalWrapper" class="floating-label-wrapper relative">
+                            <input
+                                type="text"
+                                name="to_postal_code"
+                                id="to_postal_code"
+                                placeholder=""
+                                class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                            >
+                            <label class="floating-label large">Zipcode</label>
+                        </div>
+                        <div class="floating-label-wrapper relative">
+                            <select
+                                name="to_country_code"
+                                id="to_country_code"
+                                class="peer floating-input appearance-none border-2 border-gray-300 focus:outline-none focus:border-[#00a9ff] px-4 pt-5 pb-2 rounded w-full bg-gradient-to-b from-[#fff] to-[#ebebeb] text-sm"
+                            >
+                                @foreach (collect(config('countries', []))->sortBy(fn ($name) => $name, SORT_NATURAL | SORT_FLAG_CASE) as $countryCode => $countryName)
+                                    <option value="{{ $countryCode }}" @selected($countryCode === 'US')>{{ $countryName }}</option>
+                                @endforeach
+                            </select>
+                            <label class="floating-label large">Country</label>
+                            <div class="absolute right-[15px] top-0 h-full flex justify-center items-center pointer-events-none">
+                                <i class="fa-solid fa-caret-down text-[1.3em] text-[#000]"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4 space-y-3">
+                        <label class="flex items-start gap-3">
+                            <input type="checkbox" id="enableReferenceFields" class="mt-1 h-4 w-4 rounded border-gray-300 text-[#00a9ff] focus:ring-[#00a9ff]">
+                            <span>
+                                <span class="block text-sm font-semibold text-gray-700">Rubber Stamps</span>
+                                <span class="block text-xs text-gray-500">Print extra information on the label. Learn more</span>
+                            </span>
+                        </label>
+                        <div id="referenceFields" class="grid gap-4 lg:grid-cols-2 hidden">
+                            <div class="floating-label-wrapper relative">
+                                <input
+                                    type="text"
+                                    name="reference_1"
+                                    id="reference_1"
+                                    placeholder=""
+                                    class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                                >
+                                <label class="floating-label large">Rubber Stamp / Custom Reference 1</label>
+                            </div>
+                            <div class="floating-label-wrapper relative">
+                                <input
+                                    type="text"
+                                    name="reference_2"
+                                    id="reference_2"
+                                    placeholder=""
+                                    class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
+                                >
+                                <label class="floating-label large">Rubber Stamp / Custom Reference 2</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="mb-[24px]">
-                <h2 class="text-[1em] font-[600] text-[#333] py-[6px]">Ship From</h2>
-                <div class="rounded-[5px] border-2 border-gray-300 bg-gradient-to-b from-[#fff] to-[#f7f7f7] p-[16px] space-y-4">
+                <div class="css-sktjnm eaflell2" style="display:flex;flex-grow:0;flex-shrink:0;align-items:normal;justify-content:flex-start;flex-flow:wrap;"><div class="css-1imb4wm eaflell3" style="box-sizing:border-box;min-height:1px;position:relative;width:100%;flex:0 0 100%;max-width:100%;margin-left:0%;right:auto;left:auto;"><div class="css-1fgaodw eaflel13" style="box-sizing:border-box;min-height:1px;position:relative;width:100%;flex:0 0 100%;max-width:100%;margin-left:0%;right:auto;left:auto;"><label class="css-lw7hge0 ehzsxdg11 text-[1em] font-[600] text-[#333] mb-0">Ship From</label></div></div></div>
+                <div class="rounded-[5px] bg-gradient-to-b from-[#fff] to-[#f7f7f7] space-y-4 shadow-sm mx-[-12px] px-[12px]">
                     <div>
-                        <label for="ship_from_address_id" class="block text-sm font-semibold text-gray-700 mb-2">Saved Ship From Address</label>
+
                         <select
                             id="ship_from_address_id"
                             name="ship_from_address_id"
@@ -19,6 +177,29 @@
                         >
                             <option value="">Loading addresses...</option>
                         </select>
+                    </div>
+                    <div id="shipFromSummary" class="rounded bg-white px-4 py-3 text-sm text-gray-700 shadow-sm space-y-3">
+                        <div id="shipFromSummaryContent" class="space-y-1">
+                            <div class="text-sm text-gray-500">Select a saved address to see it here.</div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                id="editShipFromAddressButton"
+                                class="hidden inline-flex items-center gap-2 rounded border border-[#00a9ff] px-3 py-1 text-xs font-semibold text-[#00a9ff] hover:bg-[#00a9ff] hover:text-white transition-colors"
+                            >
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                Edit Address
+                            </button>
+                            <button
+                                type="button"
+                                id="cancelEditShipFromAddressButton"
+                                class="hidden inline-flex items-center gap-2 rounded border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+                            >
+                                <i class="fa-solid fa-xmark"></i>
+                                Cancel Edit
+                            </button>
+                        </div>
                     </div>
                     <div id="shipFromFormContainer" class="hidden border-t border-gray-200 pt-4 space-y-4">
                         <div id="shipFromFormError" class="hidden text-sm text-red-600"></div>
@@ -92,106 +273,10 @@
                     </div>
                 </div>
             </div>
-
-            <div class="mb-[1.389em]">
-                <h2 class="text-[1em] font-[600] text-[#333] py-[6px]">Ship To</h2>
-                <div class="grid gap-6 lg:grid-cols-2">
-                    <div class="floating-label-wrapper relative">
-                        <input
-                            type="text"
-                            name="to_name"
-                            id="to_name"
-                            placeholder=""
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">Recipient Name</label>
-                    </div>
-                    <div class="floating-label-wrapper relative">
-                        <input
-                            type="text"
-                            name="to_phone"
-                            id="to_phone"
-                            placeholder=""
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">Phone (optional)</label>
-                    </div>
-                    <div class="floating-label-wrapper relative lg:col-span-2">
-                        <input
-                            type="text"
-                            name="to_address1"
-                            id="to_address1"
-                            placeholder=""
-                            required
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">Address Line 1</label>
-                    </div>
-                    <div class="floating-label-wrapper relative lg:col-span-2">
-                        <input
-                            type="text"
-                            name="to_address2"
-                            id="to_address2"
-                            placeholder=""
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">Address Line 2 (optional)</label>
-                    </div>
-                    <div class="floating-label-wrapper relative">
-                        <input
-                            type="text"
-                            name="to_city"
-                            id="to_city"
-                            placeholder=""
-                            required
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">City</label>
-                    </div>
-                    <div class="floating-label-wrapper relative">
-                        <input
-                            type="text"
-                            name="to_state"
-                            id="to_state"
-                            placeholder=""
-                            required
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">State / Province</label>
-                    </div>
-                    <div class="floating-label-wrapper relative">
-                        <input
-                            type="text"
-                            name="to_postal_code"
-                            id="to_postal_code"
-                            placeholder=""
-                            required
-                            class="peer floating-input border-2 border-gray-300 rounded w-full px-4 pt-5 pb-2 text-sm focus:outline-none text-[#6b7280] focus:border-[#00a9ff]"
-                        >
-                        <label class="floating-label large">Postal Code</label>
-                    </div>
-                    <div class="relative">
-                        <select
-                            name="to_country_code"
-                            id="to_country_code"
-                            class="appearance-none border-2 border-gray-300 focus:outline-none focus:border-[#00a9ff] px-4 py-[13px] rounded w-full bg-gradient-to-b from-[#fff] to-[#ebebeb] text-sm"
-                        >
-                            <option value="US" selected>United States</option>
-                            <option value="CA">Canada</option>
-                            <option value="GB">United Kingdom</option>
-                        </select>
-                        <div class="absolute right-[15px] top-0 h-full flex justify-center items-center pointer-events-none">
-                            <i class="fa-solid fa-caret-down text-[1.3em] text-[#000]"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div class="mb-[1.389em] pt-[7px]">
-                <h2 class="text-[1em] font-[600] text-[#333] mb-[12px]">Packages</h2>
-                <div class="space-y-4 rounded-[5px] border-2 border-gray-300 bg-gradient-to-b from-[#fff] to-[#f7f7f7] p-[16px]">
+                <div class="css-sktjnm eaflell2" style="display:flex;flex-grow:0;flex-shrink:0;align-items:normal;justify-content:flex-start;flex-flow:wrap;"><div class="css-1imb4wm eaflell3" style="box-sizing:border-box;min-height:1px;position:relative;width:100%;flex:0 0 100%;max-width:100%;margin-left:0%;right:auto;left:auto;"><div class="css-1fgaodw eaflel13" style="box-sizing:border-box;min-height:1px;position:relative;width:100%;flex:0 0 100%;max-width:100%;margin-left:0%;right:auto;left:auto;"><label class="css-lw7hge0 ehzsxdg11 text-[1em] font-[600] text-[#333] mb-0">Type of Packaging</label></div></div></div>
+                <div class="space-y-4 rounded-[5px] bg-gradient-to-b from-[#fff] to-[#f7f7f7] shadow-sm mx-[-12px] px-[12px]">
                     <div>
-                        <label for="packageSelect" class="block text-sm font-semibold text-gray-700 mb-2">Available Packages</label>
                         <select
                             id="packageSelect"
                             class="w-full appearance-none border-2 border-gray-300 focus:outline-none focus:border-[#00a9ff] rounded px-4 py-[12px] bg-gradient-to-b from-[#fff] to-[#ebebeb] text-sm text-[#333]"

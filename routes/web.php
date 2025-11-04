@@ -2,15 +2,18 @@
 
 use App\Http\Controllers\Admin\CarrierController as AdminCarrierController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AddressValidationController;
 use App\Http\Controllers\Api\CarrierController;
 use App\Http\Controllers\Api\CustomerShipmentIndexController;
 use App\Http\Controllers\Api\RateQuoteController;
+use App\Http\Controllers\Api\ShipmentEndOfDayController;
 use App\Http\Controllers\Api\ShipmentPaymentController;
+use App\Http\Controllers\Api\ShipmentPrintController;
 use App\Http\Controllers\Api\ShipmentPurchaseController;
+use App\Http\Controllers\Api\ShipmentSchedulePickupController;
+use App\Http\Controllers\Api\ShipmentShowController;
 use App\Http\Controllers\Api\ShipFromAddressController;
 use App\Http\Controllers\Api\ShipmentRateSelectionController;
 use App\Http\Controllers\ProfileController;
@@ -29,7 +32,7 @@ Route::middleware('auth')->group(function () {
         }
 
         if ($user->role === \App\Models\User::ROLE_CUSTOMER) {
-            return redirect()->route('customer.ship');
+            return redirect()->route('customer.rates');
         }
 
         if ($user->role === \App\Models\User::ROLE_ADMIN) {
@@ -70,10 +73,15 @@ Route::middleware('auth')->group(function () {
             Route::post('/address/validate', AddressValidationController::class)->name('address.validate');
             Route::get('/ship-from-addresses', [ShipFromAddressController::class, 'index'])->name('ship-from-addresses.index');
             Route::post('/ship-from-addresses', [ShipFromAddressController::class, 'store'])->name('ship-from-addresses.store');
+            Route::patch('/ship-from-addresses/{address}', [ShipFromAddressController::class, 'update'])->name('ship-from-addresses.update');
             Route::post('/rates/quote', RateQuoteController::class)->name('rates.quote');
             Route::post('/shipments/{shipment}/payment-intent', [ShipmentPaymentController::class, 'store'])->name('shipments.payment-intent');
             Route::post('/shipments/{shipment}/purchase', [ShipmentPurchaseController::class, 'store'])->name('shipments.purchase');
             Route::post('/shipments/{shipment}/select-rate', ShipmentRateSelectionController::class)->name('shipments.select-rate');
+            Route::get('/shipments/{shipment}', ShipmentShowController::class)->name('shipments.show');
+            Route::post('/shipments/end-of-day', [ShipmentEndOfDayController::class, '__invoke'])->name('shipments.end-of-day');
+            Route::post('/shipments/schedule-pickup', [ShipmentSchedulePickupController::class, '__invoke'])->name('shipments.schedule-pickup');
+            Route::post('/shipments/print-selected', [ShipmentPrintController::class, '__invoke'])->name('shipments.print-selected');
             Route::get('/shipments', CustomerShipmentIndexController::class)->name('shipments.index');
         });
     });
@@ -86,8 +94,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/shipments', [AdminShipmentController::class, 'index'])->name('shipments.index');
         Route::post('/shipments', [AdminShipmentController::class, 'store'])->name('shipments.store');
         Route::get('/carriers', [AdminCarrierController::class, 'index'])->name('carriers.index');
-        Route::get('/settings', [AdminSettingController::class, 'edit'])->name('settings.edit');
-        Route::put('/settings', [AdminSettingController::class, 'update'])->name('settings.update');
     });
 });
 

@@ -25,16 +25,33 @@ document.addEventListener("DOMContentLoaded", () =>
   const dimensionInputs = document.querySelectorAll("[data-custom-input]");
   const shipFromSelect = document.getElementById("ship_from_address_id");
   const shipFromSummary = document.getElementById("shipFromSummary");
+  const shipFromSummaryContent = document.getElementById("shipFromSummaryContent");
   const shipFromFormContainer = document.getElementById("shipFromFormContainer");
   const shipFromFormError = document.getElementById("shipFromFormError");
   const saveShipFromAddressButton = document.getElementById("saveShipFromAddressButton");
   const cancelShipFromAddressButton = document.getElementById("cancelShipFromAddressButton");
+  const editShipFromAddressButton = document.getElementById("editShipFromAddressButton");
+  const cancelEditShipFromAddressButton = document.getElementById("cancelEditShipFromAddressButton");
+  const shipToCountrySelect = document.getElementById("to_country_code");
+  const shipToPostalWrapper = document.getElementById("toPostalWrapper");
+  const shipToPostalInput = document.getElementById("to_postal_code");
+  const shipToPostalLabel = shipToPostalWrapper?.querySelector(".floating-label");
+  const referenceToggle = document.getElementById("enableReferenceFields");
+  const referenceFields = document.getElementById("referenceFields");
+  const referenceInputs = referenceFields ? Array.from(referenceFields.querySelectorAll("input")) : [];
+  const pasteShipToAddressButton = document.getElementById("pasteShipToAddress");
 
   const CREATE_NEW_ADDRESS_VALUE = "__create_new_ship_from__";
+  if (saveShipFromAddressButton && !saveShipFromAddressButton.dataset.defaultText)
+  {
+    saveShipFromAddressButton.dataset.defaultText = saveShipFromAddressButton.textContent || "Save Address";
+  }
+
   let shipFromAddresses = [];
   let fallbackShipFrom = null;
   let isSavingShipFrom = false;
   let lastShipFromSelection = "";
+  let editingShipFromId = null;
 
   let carriers = [];
   let selectedCarrier = null;
@@ -60,6 +77,43 @@ document.addEventListener("DOMContentLoaded", () =>
   let paymentIntentId = null;
   let paymentIntentStatus = null;
   const MIN_WEIGHT_OUNCES = 0.16;
+  const countriesRequiringPostalCode = new Set(["US", "CA"]);
+
+  const updateShipToPostalLabel = () =>
+  {
+    if (!shipToPostalLabel) return;
+
+    const selectedCountry = shipToCountrySelect?.value?.toUpperCase() || "";
+    shipToPostalLabel.textContent = selectedCountry === "US" ? "Zipcode" : "Postal Code";
+  };
+
+  updateShipToPostalLabel();
+  shipToCountrySelect?.addEventListener("change", updateShipToPostalLabel);
+
+  const toggleReferenceFields = () =>
+  {
+    if (!referenceFields) return;
+
+    if (referenceToggle?.checked)
+    {
+      referenceFields.classList.remove("hidden");
+    } else
+    {
+      referenceFields.classList.add("hidden");
+      referenceInputs.forEach((input) =>
+      {
+        input.value = "";
+      });
+    }
+  };
+
+  toggleReferenceFields();
+  referenceToggle?.addEventListener("change", toggleReferenceFields);
+
+  pasteShipToAddressButton?.addEventListener("click", () =>
+  {
+    document.getElementById("to_address1")?.focus();
+  });
 
   const getShipFromFields = () =>
   {
@@ -120,19 +174,19 @@ document.addEventListener("DOMContentLoaded", () =>
 
   const appendSummaryLine = (text, className = "") =>
   {
-    if (!shipFromSummary || !text) return;
+    if (!shipFromSummaryContent || !text) return;
 
     const line = document.createElement("div");
     if (className) line.className = className;
     line.textContent = text;
-    shipFromSummary.appendChild(line);
+    shipFromSummaryContent.appendChild(line);
   };
 
   const renderShipFromSummary = () =>
   {
     if (!shipFromSummary) return;
 
-    shipFromSummary.innerHTML = "";
+    if (shipFromSummaryContent) shipFromSummaryContent.innerHTML = "";
 
     const selectedId = shipFromSelect?.value || "";
     if (selectedId !== CREATE_NEW_ADDRESS_VALUE)
@@ -144,11 +198,18 @@ document.addEventListener("DOMContentLoaded", () =>
     {
       appendSummaryLine("Create a new Ship From address below.", "font-semibold text-gray-800");
       appendSummaryLine("Saved addresses will appear here when selected.", "text-xs text-gray-500 mt-1");
+      editingShipFromId = null;
+      editShipFromAddressButton?.classList.add("hidden");
+      cancelEditShipFromAddressButton?.classList.add("hidden");
       return;
     }
 
     const isFallbackSelection = selectedId === "" || selectedId === null;
     const selectedAddress = shipFromAddresses.find((address) => String(address.id) === String(selectedId));
+
+    editingShipFromId = null;
+    editShipFromAddressButton?.classList.add("hidden");
+    cancelEditShipFromAddressButton?.classList.add("hidden");
 
     if (selectedAddress)
     {
@@ -195,10 +256,17 @@ document.addEventListener("DOMContentLoaded", () =>
         appendSummaryLine(`Phone: ${ selectedAddress.phone }`, "text-xs text-gray-500 mt-1");
       }
 
+      editingShipFromId = selectedAddress.id;
+      editShipFromAddressButton?.classList.remove("hidden");
+
       return;
     }
 
-    if (isFallbackSelection) return;
+    if (isFallbackSelection)
+    {
+      appendSummaryLine("Your account default address will be used automatically.", "text-sm text-gray-500");
+      return;
+    }
 
     appendSummaryLine("No saved addresses yet. Add one to reuse it here.", "text-sm text-gray-500");
   };
@@ -264,12 +332,52 @@ document.addEventListener("DOMContentLoaded", () =>
     setShipFromFormError("");
   };
 
+  const populateShipFromForm = (address) =>
+  {
+    getShipFromFields().forEach((input) =>
+    {
+      const field = input.dataset.shipFromField;
+      if (!field) return;
+
+      if (input.type === "checkbox")
+      {
+        if (field === "is_residential")
+        {
+          input.checked = Boolean(address?.is_residential);
+        } else if (field === "make_default")
+        {
+          input.checked = Boolean(address?.is_default);
+        } else
+        {
+          input.checked = Boolean(address?.[field]);
+        }
+      } else
+      {
+        if (field === "country_code")
+        {
+          input.value = address?.country_code || "US";
+        } else
+        {
+          input.value = address?.[field] ?? "";
+        }
+      }
+    });
+  };
+
   function updateShipFromSelectionState({ scroll = false } = {})
   {
+    const currentValue = shipFromSelect?.value || "";
+
+    if (currentValue !== CREATE_NEW_ADDRESS_VALUE)
+    {
+      lastShipFromSelection = currentValue;
+    }
+
     renderShipFromSummary();
 
-    if (shipFromSelect?.value === CREATE_NEW_ADDRESS_VALUE)
+    if (currentValue === CREATE_NEW_ADDRESS_VALUE)
     {
+      clearShipFromForm();
       showShipFromForm({ scroll });
     } else
     {
@@ -293,6 +401,14 @@ document.addEventListener("DOMContentLoaded", () =>
         input.value = "";
       }
     });
+    editingShipFromId = null;
+    editShipFromAddressButton?.classList.add("hidden");
+    cancelEditShipFromAddressButton?.classList.add("hidden");
+    if (saveShipFromAddressButton?.dataset.defaultText)
+    {
+      saveShipFromAddressButton.textContent = saveShipFromAddressButton.dataset.defaultText;
+    }
+    setShipFromFormError("");
   };
 
   const collectShipFromFormData = () =>
@@ -383,8 +499,9 @@ document.addEventListener("DOMContentLoaded", () =>
 
     try
     {
-      const response = await fetch("/api/ship-from-addresses", {
-        method: "POST",
+      const isEditing = Boolean(editingShipFromId);
+      const response = await fetch(isEditing ? `/api/ship-from-addresses/${ editingShipFromId }` : "/api/ship-from-addresses", {
+        method: isEditing ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -495,10 +612,13 @@ document.addEventListener("DOMContentLoaded", () =>
       shipFromAddresses = [];
       renderShipFromOptions(null);
 
-      if (shipFromSummary)
+      if (shipFromSummaryContent)
       {
-        shipFromSummary.textContent = error.message || "Unable to load saved addresses. The default account address will be used.";
+        shipFromSummaryContent.innerHTML = "";
+        appendSummaryLine(error.message || "Unable to load saved addresses. The default account address will be used.", "text-sm text-gray-500");
       }
+      editShipFromAddressButton?.classList.add("hidden");
+      cancelEditShipFromAddressButton?.classList.add("hidden");
     }
   };
 
@@ -520,6 +640,39 @@ document.addEventListener("DOMContentLoaded", () =>
         shipFromSelect.value = lastShipFromSelection || "";
       }
 
+      updateShipFromSelectionState({ scroll: false });
+    });
+  }
+
+  if (editShipFromAddressButton)
+  {
+    editShipFromAddressButton.addEventListener("click", () =>
+    {
+      const selectedId = shipFromSelect?.value || "";
+      if (!selectedId) return;
+      const address = shipFromAddresses.find((entry) => String(entry.id) === String(selectedId));
+      if (!address) return;
+
+      editingShipFromId = address.id;
+      populateShipFromForm(address);
+      setShipFromFormError("");
+      if (saveShipFromAddressButton)
+      {
+        saveShipFromAddressButton.textContent = "Update Address";
+      }
+      cancelEditShipFromAddressButton?.classList.remove("hidden");
+      editShipFromAddressButton.classList.add("hidden");
+      showShipFromForm({ scroll: true });
+    });
+  }
+
+  if (cancelEditShipFromAddressButton)
+  {
+    cancelEditShipFromAddressButton.addEventListener("click", () =>
+    {
+      editingShipFromId = null;
+      clearShipFromForm();
+      hideShipFromForm();
       updateShipFromSelectionState({ scroll: false });
     });
   }
@@ -915,6 +1068,17 @@ document.addEventListener("DOMContentLoaded", () =>
   {
     rateSuccess.innerHTML = message;
     rateSuccess.classList.remove("hidden");
+    try
+    {
+      rateSuccess.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      rateSuccess.focus?.();
+    } catch (error)
+    {
+      rateSuccess.focus?.();
+    }
   };
 
   const resetPaymentSection = () =>
@@ -943,22 +1107,11 @@ document.addEventListener("DOMContentLoaded", () =>
   {
     const formData = new FormData(rateForm);
 
-    const requiredFields = [
-      "to_address1",
-      "to_city",
-      "to_state",
-      "to_postal_code",
-      "to_country_code",
-    ];
-
-    for (const field of requiredFields)
+    const getFieldValue = (key) =>
     {
-      const value = (formData.get(field) || "").toString().trim();
-      if (!value)
-      {
-        throw new Error("Please fill in all required address fields before requesting rates.");
-      }
-    }
+      const value = formData.get(key);
+      return typeof value === "string" ? value.trim() : "";
+    };
 
     if (!selectedServiceCode || !selectedCarrierId || !selectedCarrier)
     {
@@ -991,9 +1144,9 @@ document.addEventListener("DOMContentLoaded", () =>
 
     if (packageType === "custom")
     {
-      const length = parseFloat(formData.get("package_length") || "0");
-      const width = parseFloat(formData.get("package_width") || "0");
-      const height = parseFloat(formData.get("package_height") || "0");
+      const length = parseFloat(getFieldValue("package_length") || "0");
+      const width = parseFloat(getFieldValue("package_width") || "0");
+      const height = parseFloat(getFieldValue("package_height") || "0");
 
       if (Number.isNaN(length) || length <= 0 || Number.isNaN(width) || width <= 0 || Number.isNaN(height) || height <= 0)
       {
@@ -1024,43 +1177,69 @@ document.addEventListener("DOMContentLoaded", () =>
       }
     }
 
-    const toName = (formData.get("to_name") || "").toString().trim();
-    const toAddress1 = (formData.get("to_address1") || "").toString().trim();
-    const toAddress2 = (formData.get("to_address2") || "").toString().trim();
-    const toCity = (formData.get("to_city") || "").toString().trim();
-    const toStateRaw = (formData.get("to_state") || "").toString().trim();
-    const toPostal = (formData.get("to_postal_code") || "").toString().trim();
-    const countryCode = (formData.get("to_country_code") || "US").toString().trim().toUpperCase();
+    const countryCodeRaw = getFieldValue("to_country_code") || "US";
+    const countryCode = countryCodeRaw.toUpperCase();
 
-    let toState = toStateRaw;
-
-    if (countryCode === "US")
+    if (!countryCode)
     {
-      const stateUpper = toStateRaw.toUpperCase();
+      throw new Error("Select a destination country.");
+    }
+
+    const toPostalRaw = getFieldValue("to_postal_code");
+    const requiresPostal = countriesRequiringPostalCode.has(countryCode);
+    let toPostal = toPostalRaw;
+
+    if (requiresPostal && !toPostal)
+    {
+      throw new Error("Enter a postal code for United States or Canada.");
+    }
+
+    if (countryCode === "US" && toPostal)
+    {
       const zipPattern = /^\d{5}(-\d{4})?$/;
-
-      if (!/^[A-Z]{2}$/.test(stateUpper))
-      {
-        throw new Error("Enter the 2-letter state code.");
-      }
-
       if (!zipPattern.test(toPostal))
       {
         throw new Error("Enter a valid US ZIP code.");
       }
-
-      toState = stateUpper;
     }
+
+    if (countryCode === "CA" && toPostal)
+    {
+      const caPattern = /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i;
+      if (!caPattern.test(toPostal))
+      {
+        throw new Error("Enter a valid Canadian postal code.");
+      }
+      toPostal = toPostal.toUpperCase().replace(/\s+/g, "");
+    }
+
+    if (!toPostal)
+    {
+      toPostal = null;
+    }
+
+    const toName = getFieldValue("to_name");
+    const toPhone = getFieldValue("to_phone");
+    const toEmail = getFieldValue("to_email");
+    const toCompany = getFieldValue("to_company");
+    const toAddress1 = getFieldValue("to_address1");
+    const toAddress2 = getFieldValue("to_address2");
+    const toCity = getFieldValue("to_city");
+    const toStateRaw = getFieldValue("to_state");
+    const toState = toStateRaw ? toStateRaw.toUpperCase() : null;
 
     const payload = {
       to_address: {
         name: toName || null,
-        address1: toAddress1,
+        company: toCompany || null,
+        address1: toAddress1 || null,
         address2: toAddress2 || null,
-        city: toCity,
-        state: toState,
+        city: toCity || null,
+        state: toState || null,
         postal_code: toPostal,
         country_code: countryCode,
+        phone: toPhone || null,
+        email: toEmail || null,
       },
       package: packagePayload,
     };
@@ -1103,6 +1282,25 @@ document.addEventListener("DOMContentLoaded", () =>
     if (shipDate)
     {
       payload.ship_date = shipDate;
+    }
+
+    if (referenceToggle?.checked && referenceInputs.length)
+    {
+      const references = {};
+
+      referenceInputs.forEach((input, index) =>
+      {
+        const value = input.value?.toString().trim();
+        if (value)
+        {
+          references[`reference_${ index + 1 }`] = value;
+        }
+      });
+
+      if (Object.keys(references).length)
+      {
+        payload.references = references;
+      }
     }
 
     return payload;
@@ -1333,6 +1531,11 @@ document.addEventListener("DOMContentLoaded", () =>
           data?.message ||
           "Unable to save the selected rate.";
         throw new Error(message);
+      }
+
+      if (data?.selected_rate_id)
+      {
+        rate.rate_id = data.selected_rate_id;
       }
 
       selectedRateKey = rateKey;

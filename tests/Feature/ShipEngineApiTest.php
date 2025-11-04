@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\Customer;
-use App\Models\Setting;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -216,10 +215,8 @@ class ShipEngineApiTest extends TestCase
         });
     }
 
-    public function test_rate_quote_uses_default_margin_when_customer_margin_missing(): void
+    public function test_rate_quote_defaults_to_zero_margin_when_customer_margin_missing(): void
     {
-        Setting::set('default_margin_percent', 12.5);
-
         Http::fake([
             'https://api.shipengine.com/v1/addresses/validate' => Http::response([
                 [
@@ -282,8 +279,8 @@ class ShipEngineApiTest extends TestCase
         ]);
 
         $response->assertOk();
-        $this->assertEquals(12.5, $response->json('results.0.margin_percent'));
-        $this->assertEquals(22.5, $response->json('results.0.display_price'));
+        $this->assertEquals(0.0, $response->json('results.0.margin_percent'));
+        $this->assertEquals(20.0, $response->json('results.0.display_price'));
     }
 
     public function test_rate_quote_allows_rates_without_rate_id(): void

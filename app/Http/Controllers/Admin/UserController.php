@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +17,7 @@ class UserController extends Controller
             ->orderByDesc('created_at')
             ->paginate(20);
 
-        $defaultMargin = (float) Setting::get('default_margin_percent', 0);
-
-        return view('admin.users.index', compact('users', 'defaultMargin'));
-    }
+        return view('admin.users.index', compact('users'));    }
 
     public function update(Request $request, User $user): RedirectResponse
     {
@@ -40,7 +36,7 @@ class UserController extends Controller
         if ($user->role === User::ROLE_CUSTOMER) {
             $user->customer()->updateOrCreate(
                 ['user_id' => $user->id],
-                ['margin_percent' => $validated['margin_percent'] ?? Setting::get('default_margin_percent', 0)]
+                ['margin_percent' => $validated['margin_percent'] ?? 0]
             );
         }
 
